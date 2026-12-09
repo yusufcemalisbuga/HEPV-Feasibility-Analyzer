@@ -52,28 +52,49 @@ def _setup_logging(verbose: bool) -> None:
         force=True
     )
 
-def parse_cli() -> argparse.Namespace:
+def positive_float(value: str) -> float:
+    try:
+        parsed = float(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("must be a number") from exc
+    if not math.isfinite(parsed) or parsed <= 0:
+        raise argparse.ArgumentTypeError("must be finite and greater than zero")
+    return parsed
+
+
+def positive_int(value: str) -> int:
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("must be an integer") from exc
+    if parsed <= 0:
+        raise argparse.ArgumentTypeError("must be greater than zero")
+    return parsed
+
+
+def parse_cli(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         prog="hepv", description="Hybrid Electric-Pneumatic Vehicle simulator",
         formatter_class=argparse.RawTextHelpFormatter,
         epilog="Examples:\n  hepv.py --show --verbose\n  hepv.py --duration 600"
     )
-    p.add_argument("--duration", type=float, default=400.0, help="sim duration [s]")
-    p.add_argument("--dt", type=float, default=0.1, help="time step [s]")
+    p.add_argument("--duration", type=positive_float, default=400.0, help="sim duration [s]")
+    p.add_argument("--dt", type=positive_float, default=0.1, help="time step [s]")
     p.add_argument("--out", type=pathlib.Path, default=DEFAULT_OUT, help="output dir")
     p.add_argument("--skip-plots", action="store_true", help="no plots")
     p.add_argument("--show", action="store_true", help="display plots")
     p.add_argument("--save-individual", action="store_true", help="save each figure")
     p.add_argument("--skip-combined", action="store_true", help="no combined panel")
-    p.add_argument("--dpi", type=int, default=300, help="figure DPI")
+    p.add_argument("--dpi", type=positive_int, default=300, help="figure DPI")
     p.add_argument("--no-validation", action="store_true", help="skip validation")
     p.add_argument("--verbose", action="store_true", help="debug logging")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    
-    ns = p.parse_args()
+
+    ns = p.parse_args(argv)
     _setup_logging(ns.verbose)
     logging.debug("CLI: %s", ns)
     return ns
+
 
 # ╔═══════════════════════════════════════════════════════════════════════════╗
 # 1.  VALIDATION DATABASE
